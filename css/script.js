@@ -1,4 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
+  emailjs.init({
+    publicKey: "WWDWm_Ap48YM1AiGY",
+  });
   // 1. Mobile Navigation
   const menuButton = document.querySelector(".menu-toggle");
   const navigation = document.querySelector(".main-nav");
@@ -70,31 +73,73 @@ document.addEventListener("DOMContentLoaded", () => {
     year.textContent = new Date().getFullYear();
   }
 
-  // 6. Contact Form Validation
+  // 6. EmailJS Contact Form
   const form = document.querySelector(".contact-form");
 
   if (form) {
-    form.addEventListener("submit", (event) => {
-      const name = form.elements.name.value.trim();
+    const submitButton = form.querySelector('button[type="submit"]');
+    const formStatus = document.getElementById("form-status");
 
-      const email = form.elements.email.value.trim();
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
+      const name = form.elements.from_name.value.trim();
+      const email = form.elements.from_email.value.trim();
       const message = form.elements.message.value.trim();
 
       if (!name || !email || !message) {
-        event.preventDefault();
-
         alert("Please complete all fields before submitting.");
-
         return;
       }
 
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
       if (!emailPattern.test(email)) {
-        event.preventDefault();
-
         alert("Please enter a valid email address.");
+        return;
+      }
+
+      if (!window.emailjs) {
+        if (formStatus) {
+          formStatus.textContent =
+            "Email service is unavailable. Please try again later.";
+        }
+        return;
+      }
+
+      const originalButtonText = submitButton ? submitButton.innerHTML : "";
+
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
+      }
+
+      if (formStatus) {
+        formStatus.textContent = "";
+      }
+
+      try {
+        await emailjs.sendForm("service_0r5j05h", "template_2v0gvvk", form);
+
+        if (formStatus) {
+          formStatus.textContent = "Message sent successfully!";
+          formStatus.style.color = "green";
+        }
+
+        form.reset();
+      } catch (error) {
+        console.error("EmailJS Error:", error);
+
+        if (formStatus) {
+          formStatus.textContent =
+            "Message could not be sent. Please try again.";
+          formStatus.style.color = "red";
+        }
+      } finally {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.innerHTML = originalButtonText;
+        }
       }
     });
   }
